@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.Python
+.venv/
+.verify-site/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+!.streamlit/secrets.toml.example
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+
+# Local databases, analysis caches and generated files
+/data/**
+!/data/synthetic_demo.csv
+.cache/
+.model-cache/
+uploads/
+private_data/
+*.log
+.DS_Store
+Thumbs.db
+
+# Codex projectless-chat scratch and delivery folders
+/outputs/
+/work/

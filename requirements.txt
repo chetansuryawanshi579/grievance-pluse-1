@@ -1,0 +1,12 @@
+streamlit==1.66.0
+pandas==2.3.3
+numpy==2.2.6
+plotly==6.3.1
+scikit-learn==1.7.2
+sentence-transformers==5.1.2
+# CPU-only PyTorch keeps the Streamlit Community Cloud image free of CUDA wheels.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.11.0+cpu
+SQLAlchemy==2.0.44
+psycopg[binary]==3.2.12
+pytest==8.4.2
