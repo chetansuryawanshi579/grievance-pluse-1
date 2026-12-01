@@ -9,7 +9,6 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 from src.analytics.alerts import emerging_alerts
@@ -17,6 +16,7 @@ from src.analytics.clustering import cluster_confidence, form_clusters
 from src.analytics.recommendations import suggestions
 from src.analytics.root_causes import compare_factors, factor_explanation
 from src.analytics.volume import rate_for_period
+from src.charting import load_plotly_express, show_bar_chart, show_line_chart
 
 # Streamlit can rerun app.py after files change while keeping imported modules
 # alive. Refresh the persistence module if an older running session predates
@@ -40,6 +40,8 @@ from src.research_assistant import answer_question
 from src.search import search_grievances
 from src.sources import (CPGRAMS_DASHBOARD, LGD_CATALOG, LGD_MIRROR, LGD_OFFICIAL,
                          PublicSourceError, fetch_cpgrams_dashboard, fetch_lgd_districts, fetch_lgd_states)
+
+px = load_plotly_express()
 
 ROOT = Path(__file__).resolve().parent
 DEMO_CSV = ROOT / "data" / "synthetic_demo.csv"
@@ -105,7 +107,8 @@ def _apply_theme(theme: str) -> None:
     muted = "#B6C4CC" if dark else "#526663"
     border = "#33454E" if dark else "#DCE6E2"
     accent = "#5DD6C3" if dark else "#0C766E"
-    px.defaults.template = "plotly_dark" if dark else "plotly_white"
+    if px is not None:
+        px.defaults.template = "plotly_dark" if dark else "plotly_white"
     st.markdown(f"""
     <style>
       .stApp {{ background: {background}; color: {foreground}; }}
@@ -295,9 +298,7 @@ def _overview(frame, clusters, membership, labels, alert_min, spike, location_mi
         trend = selected.copy()
         trend["week"] = pd.to_datetime(trend["submitted_at"]).dt.to_period("W-SUN").dt.start_time
         counts = trend.groupby("week").size().reset_index(name="complaints")
-        fig = px.line(counts, x="week", y="complaints", markers=True, title="Weekly complaint count")
-        fig.update_layout(xaxis_title="Week starting", yaxis_title="Cases", margin=dict(l=20, r=20, t=45, b=20))
-        st.plotly_chart(fig, width="stretch")
+        show_line_chart(st, px, counts, "week", "complaints", "Weekly complaint count")
     with right:
         st.markdown("**Cases by district**")
         district_counts = selected.groupby("district", dropna=False)["case_id"].nunique().reset_index(name="cases")
@@ -374,8 +375,7 @@ def _investigate(frame, clusters, membership, labels):
     dates["week"] = pd.to_datetime(dates["submitted_at"]).dt.to_period("W-SUN").dt.start_time
     weekly = dates.groupby("week").size().reset_index(name="cases")
     if not weekly.empty:
-        fig = px.bar(weekly, x="week", y="cases", title="Cluster complaint counts by week")
-        st.plotly_chart(fig, width="stretch")
+        show_bar_chart(st, px, weekly, "week", "cases", "Cluster complaint counts by week")
         if len(weekly) >= 5:
             base = weekly.tail(5).iloc[:-1]["cases"].mean()
             latest = weekly.iloc[-1]["cases"]
@@ -532,8 +532,7 @@ def _state_district_explorer() -> None:
         state_counts = districts.groupby("state_code", as_index=False).size().merge(
             states[["lgd_code", "name"]], left_on="state_code", right_on="lgd_code", how="left")
         state_counts = state_counts.rename(columns={"name": "State/UT", "size": "Districts"}).sort_values("Districts", ascending=False)
-        chart = px.bar(state_counts.head(12), x="State/UT", y="Districts", title="District entries by State/UT · LGD mirror")
-        st.plotly_chart(chart, width="stretch")
+        show_bar_chart(st, px, state_counts.head(12), "State/UT", "Districts", "District entries by State/UT · LGD mirror")
     st.caption(f"District data source: {district_meta.get('source_name')} · source date {district_meta.get('source_updated')} · retrieved {district_meta.get('retrieved_at')}.")
 
 
@@ -606,7 +605,7 @@ def _research_data_sources() -> None:
         st.dataframe(selected_states, hide_index=True, width="stretch")
         if not states.empty:
             chart_data = states.sort_values("received", ascending=False).head(12)
-            st.plotly_chart(px.bar(chart_data, x="organization", y="received", title="Highest published State/UT receipts"), width="stretch")
+            show_bar_chart(st, px, chart_data, "organization", "received", "Highest published State/UT receipts")
         st.markdown("#### Central department/ministry aggregates")
         dept_search = st.text_input("Filter department rows", key="cpgrams_dept_search").strip().casefold()
         selected_departments = departments[departments["organization"].astype(str).str.casefold().str.contains(dept_search, regex=False)] if dept_search else departments
@@ -969,6 +968,8 @@ st.sidebar.caption(f"Loaded dataset: {_source_label(all_cases)}")
 st.title("Grievance Pulse")
 st.caption("Hindi-English grievance intelligence and repeat-issue prevention · synthetic-first decision-support prototype")
 st.warning("**SYNTHETIC DATA DEMONSTRATION.** Never place real citizen information on a public URL. Local research submissions are separate, unverified, and disabled in public demo mode. This tool does not replace CM Helpline 181 or CPGRAMS and does not close, reject, forward, or penalize complaints.")
+if px is None:
+    st.info("Plotly is unavailable. Built-in Streamlit charts are being used; install the pinned dependencies in the repository-root requirements.txt for full charts.")
 db_type = "PostgreSQL" if not DB_URL.startswith("sqlite") else "SQLite"
 if db_type == "SQLite":
     st.caption(f"Database: {db_type} · {_source_label(all_cases)} · SQLite file is local and excluded from Git.")

@@ -45,10 +45,10 @@ Every grievance case is labelled by provenance. The bundled dataset is synthetic
 
 ## Local setup
 
-Use Python 3.11. From the project root:
+Use Python 3.12. From the project root:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
@@ -81,7 +81,7 @@ Install the pinned dependencies, then run:
 python -m pytest -q
 ```
 
-The test suite covers CSV validation and privacy redaction, clustering, fallback behaviour, alert thresholds, SQLite persistence, research submission validation and moderation persistence, global search, deterministic answers, and public-source parsing. Live CPGRAMS and LGD fetches are not required by the test suite; the source adapters were also checked against the public endpoints during prototype QA.
+The test suite covers CSV validation and privacy redaction, clustering, model fallback behaviour, missing-Plotly chart fallback, alert thresholds, SQLite persistence, research submission validation and moderation persistence, global search, deterministic answers, and public-source parsing. Live CPGRAMS and LGD fetches are not required by the test suite; the source adapters were also checked against the public endpoints during prototype QA.
 
 ## Streamlit Community Cloud deployment
 
@@ -91,7 +91,7 @@ Use a persistent managed PostgreSQL database for hosted officer reviews and inte
 2. Create a PostgreSQL database with SSL and copy its private connection URL. Keep it out of source control.
 3. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) with GitHub and choose **Create app**.
 4. Select repository `chetansuryawanshi579/grievance-pulse`, branch `main`, and entrypoint `app.py`.
-5. Choose Python 3.11 in **Advanced settings**.
+5. Choose Python 3.12 in **Advanced settings**, matching the tested runtime.
 6. Add the following in **Secrets**, replacing the example with the private PostgreSQL URL:
 
    ```toml
@@ -104,6 +104,10 @@ Use a persistent managed PostgreSQL database for hosted officer reviews and inte
 9. Share the assigned `streamlit.app` URL only after the live app and persistence check succeed.
 
 See the current [Streamlit deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) and [secrets guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management).
+
+### Missing dependency troubleshooting
+
+Keep `requirements.txt` at the repository root beside `app.py`; it pins `plotly==6.3.1`. If Cloud reports `ModuleNotFoundError` for `plotly`, confirm the deployed repository and branch contain that root-level file, then reboot or redeploy so the dependency install runs again. The app also falls back to Streamlit's built-in charts if Plotly is absent, with a visible notice instead of failing during startup.
 
 ## Security and limitations
 
